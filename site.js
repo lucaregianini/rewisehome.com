@@ -160,6 +160,10 @@
       var name = form.elements.name, email = form.elements.email;
       if (!name.value.trim()) return fail("Enter your name.", name);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) return fail("Enter an email address like name@example.com.", email);
+      // Cloudflare Turnstile (when the page has it): the widget puts its token in the form.
+      var check = form.querySelector(".cf-turnstile");
+      var token = form.elements["cf-turnstile-response"] ? form.elements["cf-turnstile-response"].value : "";
+      if (check && !token) return fail("One moment: we’re checking you’re not a robot. Try again in a few seconds.");
       button.disabled = true;
       button.textContent = "Sending…";
       fetch(SIGNUP_URL, {
@@ -169,7 +173,8 @@
           name: name.value.trim(), email: email.value.trim(),
           country: form.elements.country ? form.elements.country.value : "",
           plan: form.querySelector("input[name=plan]:checked") ? form.querySelector("input[name=plan]:checked").value : "air",
-          website: form.elements.website ? form.elements.website.value : ""
+          website: form.elements.website ? form.elements.website.value : "",
+          turnstile: token
         })
       }).then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
@@ -187,6 +192,7 @@
         form.querySelector(".form-done h3").textContent = title;
         form.querySelector(".form-done p").textContent = "Thanks, " + first + ". " + text;
       }).catch(function (problem) {
+        if (check && window.turnstile) window.turnstile.reset(check);  // a token works once
         button.disabled = false;
         button.textContent = label;
         fail(problem && problem.message && problem.message !== "Failed to fetch" ? problem.message
