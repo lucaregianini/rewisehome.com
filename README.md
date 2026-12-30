@@ -1,3 +1,5 @@
+![Rewise Air in grey and black](img/a3-both-pair.webp)
+
 # rewisehome.com
 
 The website for **Rewise**, a smart home company in Malta.
